@@ -7,7 +7,7 @@ name: sync-upstream
 #     sync/<tag> branch and opens a pull request into patchwork.
 #
 # The pull request is opened by the patchwork-upstream-sync GitHub App, not by
-# built-in GITHUB_TOKEN and not by a person:
+# the built-in GITHUB_TOKEN and not by a person:
 #
 #   * GitHub does not start workflows for commits pushed with GITHUB_TOKEN, so
 #     a pull request opened that way gets no CI. An App token does start them.

@@ -6,7 +6,7 @@ name: sync-upstream
 #   * When upstream publishes a new release, merges the release tag into a
 #     sync/<tag> branch and opens a pull request into patchwork.
 #
-# The pull request is opened by the Patchwork bot (a GitHub App), not by the
+# The pull request is opened by the patchwork-upstream-sync GitHub App, not by
 # built-in GITHUB_TOKEN and not by a person:
 #
 #   * GitHub does not start workflows for commits pushed with GITHUB_TOKEN, so
@@ -47,8 +47,8 @@ jobs:
         with:
           # The client id is an identifier, not a credential, so it lives in a
           # repository variable rather than a secret.
-          client-id: ${{ vars.PWLBOT_CLIENT_ID }}
-          private-key: ${{ secrets.PWLBOT_PRIVATE_KEY }}
+          client-id: ${{ vars.SYNC_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.SYNC_BOT_PRIVATE_KEY }}
 
       - uses: actions/checkout@v7
         with:

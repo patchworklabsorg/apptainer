@@ -43,9 +43,9 @@ The [sync-upstream](workflows/sync-upstream.yml) workflow runs every day:
 
 1. It mirrors upstream `main` to our `main`.
 2. When upstream publishes a new release, it merges the release tag into a
-   `sync/<tag>` branch and opens a pull request into `patchwork`. The pull
-   request is opened by the Patchwork bot, so CI runs on it and anyone on the
-   team can approve it.
+   `sync/<tag>` branch and opens a pull request into `patchwork`. The
+   `patchwork-upstream-sync` App opens the pull request, so CI runs on it and
+   anyone on the team can approve it.
 3. When the merge has conflicts with our patches, the workflow fails and lists
    the files. Resolve the merge by hand in a `sync/<tag>` branch.
 

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <rect width="1280" height="640" fill="#16112a"/>
+  <rect x="28" y="28" width="1224" height="584" rx="40" fill="none" stroke="#e9e4f7" stroke-opacity="0.22" stroke-width="4" stroke-dasharray="20 16" stroke-linecap="round"/>
+  <g transform="translate(96 160) scale(0.625)">
+    <rect width="512" height="512" rx="104" fill="#2a2050"/>
+    <rect x="104" y="112" width="304" height="80" rx="22" fill="#6c3ec1"/>
+    <rect x="104" y="216" width="184" height="80" rx="22" fill="#9b7fd4"/>
+    <rect x="312" y="216" width="96" height="80" rx="22" fill="#2aa187"/>
+    <rect x="104" y="320" width="304" height="80" rx="22" fill="#2f7cd6"/>
+    <rect x="76" y="84" width="360" height="344" rx="44" fill="none" stroke="#f7f5fb" stroke-width="9" stroke-dasharray="20 16" stroke-linecap="round"/>
+  </g>
+  <g font-family="Geist" fill="#e9e4f7">
+    <text x="470" y="292" font-size="54" font-weight="700">Apptainer for Patchwork</text>
+    <text x="472" y="350" font-size="28" font-weight="400" fill="#c7b7e2">The rootless container runtime behind Krater Compute</text>
+    <text x="472" y="398" font-size="24" font-weight="400" fill="#a79ecb">A Patchwork Labs fork of apptainer/apptainer</text>
+  </g>
+</svg>

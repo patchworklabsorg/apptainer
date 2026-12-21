@@ -1,0 +1,141 @@
+name: sync-upstream
+
+# Keeps this fork current with apptainer/apptainer.
+#
+#   * Mirrors upstream main to our main. We never commit to main.
+#   * When upstream publishes a new release, merges the release tag into a
+#     sync/<tag> branch and opens a pull request into patchwork.
+#
+# The pull request is opened by the Patchwork bot (a GitHub App), not by the
+# built-in GITHUB_TOKEN and not by a person:
+#
+#   * GitHub does not start workflows for commits pushed with GITHUB_TOKEN, so
+#     a pull request opened that way gets no CI. An App token does start them.
+#   * Nobody can approve their own pull request. The App is not a person, so
+#     anybody on the team can approve.
+#
+# The App needs Contents, Pull requests and Workflows write access on this
+# repository. Upstream changes files in .github/workflows, and GitHub refuses
+# a push that touches them without the Workflows permission.
+
+on:
+  schedule:
+    # 08:41 UTC, the small hours in US Eastern time. The odd minute keeps this
+    # off the top of the hour, when GitHub's scheduler is busiest.
+    - cron: '41 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: apptainer/apptainer
+  BASE: patchwork
+
+jobs:
+  sync:
+    name: sync from upstream
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get a token for the bot
+        id: bot
+        uses: actions/create-github-app-token@v3
+        with:
+          # The client id is an identifier, not a credential, so it lives in a
+          # repository variable rather than a secret.
+          client-id: ${{ vars.PWLBOT_CLIENT_ID }}
+          private-key: ${{ secrets.PWLBOT_PRIVATE_KEY }}
+
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ steps.bot.outputs.token }}
+          ref: ${{ env.BASE }}
+          fetch-depth: 0
+
+      - name: Commit as the bot
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+          APP_SLUG: ${{ steps.bot.outputs.app-slug }}
+        run: |
+          set -eu
+          bot_id=$(gh api "users/${APP_SLUG}[bot]" --jq .id)
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${bot_id}+${APP_SLUG}[bot]@users.noreply.github.com"
+          git remote add upstream "https://github.com/$UPSTREAM.git"
+          git fetch --quiet --tags upstream main
+
+      - name: Mirror upstream main
+        run: |
+          set -eu
+          # A plain push, not a force push: if our main ever has a commit that
+          # upstream does not, this fails and somebody looks at it.
+          git push origin refs/remotes/upstream/main:refs/heads/main
+
+      - name: Open a pull request for a new upstream release
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+        run: |
+          set -eu
+
+          tag=$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name)
+          echo "Latest upstream release: $tag"
+
+          if git merge-base --is-ancestor "refs/tags/$tag" HEAD; then
+            echo "$BASE already has $tag. Nothing to do."
+            exit 0
+          fi
+
+          branch="sync/$tag"
+          number=$(gh pr list --head "$branch" --state open \
+            --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            echo "Pull request #$number for $tag is already open."
+            exit 0
+          fi
+
+          git switch -C "$branch"
+          if ! git merge --no-ff --no-edit \
+               -m "chore: merge upstream $tag" "refs/tags/$tag"; then
+            {
+              echo "### Merge of upstream $tag has conflicts"
+              echo
+              echo "Resolve it by hand in a \`$branch\` branch."
+              echo "Conflicted files:"
+              echo
+              git diff --name-only --diff-filter=U | sed 's/^/- /'
+            } >> "$GITHUB_STEP_SUMMARY"
+            git merge --abort
+            exit 1
+          fi
+
+          git push --force origin "$branch"
+
+          gh label create upstream-sync \
+            --color 6C3EC1 \
+            --description "New upstream Apptainer release" \
+            --force
+
+          # shellcheck disable=SC2016
+          {
+            printf 'Upstream Apptainer published [%s]' "$tag"
+            printf '(https://github.com/%s/releases/tag/%s). ' "$UPSTREAM" "$tag"
+            printf 'This merges it into `%s`.\n\n' "$BASE"
+            printf '### Before you merge\n\n'
+            printf -- '- Read the upstream release notes, and look for '
+            printf 'security fixes.\n'
+            printf -- '- Check that CI passes.\n'
+            printf -- '- Merge with a merge commit. Do not squash.\n'
+            printf -- '- Rebuild the Krater image the same week.\n'
+          } > body.md
+
+          gh pr create \
+            --title "chore: merge upstream $tag" \
+            --body-file body.md \
+            --base "$BASE" \
+            --head "$branch" \
+            --label upstream-sync
+          rm -f body.md

@@ -1,10 +1,16 @@
-# Apptainer, Patchwork Labs fork
+<!-- markdownlint-disable MD033 MD041 -->
+<p align="center">
+  <img src="patchwork/icon.svg" width="88" height="88" alt="">
+</p>
 
-[![Patchwork Labs](patchwork/logo.png)](https://patchworklabs.org)
+<h1 align="center">Apptainer for Patchwork</h1>
 
-The container runtime behind Krater Compute. A fork of
-[apptainer/apptainer](https://github.com/apptainer/apptainer), kept by
-[Patchwork Labs](https://patchworklabs.org).
+<p align="center">
+  The rootless container runtime behind Krater Compute.<br>
+  A <a href="https://patchworklabs.org">Patchwork Labs</a> fork of
+  <a href="https://github.com/apptainer/apptainer">apptainer/apptainer</a>.
+</p>
+<!-- markdownlint-enable MD033 -->
 
 ## What this is
 
@@ -13,27 +19,43 @@ root and no daemon. [Krater](https://github.com/patchworklabsorg/krater), the
 Project Ganymede portal, uses it to run member jobs in a rootless sandbox on
 GPU machines.
 
-This fork gives Krater a stable, pinned copy of Apptainer. When Krater needs a
-change that upstream does not have, the change goes here as a small patch.
+This fork gives Krater a stable copy of Apptainer that follows upstream
+releases. When Krater needs a change that upstream does not have, the change
+goes here as a small patch.
 
-This is not the official Apptainer project. For Apptainer documentation,
-support and general issues, go to [apptainer.org](https://apptainer.org/docs/)
-and [apptainer/apptainer](https://github.com/apptainer/apptainer). The
-upstream README is [here](../README.md).
+This is not the official Apptainer project. For documentation, support and
+general issues, go to [apptainer.org](https://apptainer.org/docs/) and
+[apptainer/apptainer](https://github.com/apptainer/apptainer). The upstream
+README is [here](../README.md).
 
 ## Branches
 
-| Branch                     | What it holds                               |
-| -------------------------- | ------------------------------------------- |
-| `patchwork/v1.6` (default) | Upstream `v1.6.1` plus Patchwork patches    |
-| `main`                     | A copy of upstream `main`. No commits here. |
+| Branch                | What it holds                                 |
+| --------------------- | --------------------------------------------- |
+| `patchwork` (default) | The latest upstream release plus our patches  |
+| `main`                | A mirror of upstream `main`. No commits here. |
 
-Krater builds from the default branch. Each new upstream minor version gets a
-new `patchwork/v1.N` branch, cut from the release tag.
+Krater builds from `patchwork`.
+
+## Staying current with upstream
+
+The [sync-upstream](workflows/sync-upstream.yml) workflow runs every day:
+
+1. It mirrors upstream `main` to our `main`.
+2. When upstream publishes a new release, it merges the release tag into a
+   `sync/<tag>` branch and opens a pull request into `patchwork`. The pull
+   request is opened by the Patchwork bot, so CI runs on it and anyone on the
+   team can approve it.
+3. When the merge has conflicts with our patches, the workflow fails and lists
+   the files. Resolve the merge by hand in a `sync/<tag>` branch.
+
+Merge these pull requests with a merge commit. The repository allows only
+merge commits, so the upstream history stays intact and the next sync can see
+which release `patchwork` already has.
+
+After a sync merges, rebuild the Krater image the same week.
 
 ## Patches
-
-Patches sit on top of the upstream release tag, one commit per change.
 
 | Patch    | Why |
 | -------- | --- |
@@ -41,25 +63,13 @@ Patches sit on top of the upstream release tag, one commit per change.
 
 Rules for a patch:
 
-- Keep it small, and keep it to one commit, so a rebase onto the next release
-  stays easy.
+- Keep it small and self-contained, so upstream merges stay easy.
 - Use a Conventional Commit message that says what the patch does and why
   Krater needs it.
 - When the change is useful to everyone, offer it upstream too. Upstream needs
-  a DCO sign-off (`git commit -s`). When upstream merges the change, remove
-  our copy at the next rebase.
+  a DCO sign-off (`git commit -s`).
 - Never put host names, addresses or the names of the places where Krater runs
   in this repo. That configuration stays in private Krater config.
-
-## Keeping up with upstream
-
-We watch upstream releases and security advisories. On a security release:
-
-1. Fetch the new tag: `git fetch upstream --tags`.
-2. Rebase the patches onto it:
-   `git rebase --onto vX.Y.Z vOLD patchwork/v1.N`.
-3. Build, run the tests, and push.
-4. Rebuild the Krater image the same week.
 
 ## Security
 
